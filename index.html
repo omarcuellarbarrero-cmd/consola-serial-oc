@@ -1055,4 +1055,159 @@
       stopAutoBurst();
       if (!port && !simActive) {
         logLine('[AVISO] Conecta el puerto primero.', 'c-warn');
-        return
+        return;
+      }
+      const label = modeVal === '1' ? 'MIRROR ON (Invertir imagen)' : 'MIRROR OFF (Imagen normal)';
+      logLine('[MIRROR] Ejecutando ' + label + '...', 'c-warn');
+      await sendTextCommand('setenv mirror_mode ' + modeVal);
+      await new Promise(r => setTimeout(r, 350));
+      await sendTextCommand('saveenv');
+      logLine('[MIRROR] ✅ Parámetro guardado. Pulsa "REINICIAR TV (reset)" para aplicar en pantalla.', 'c-sys');
+    }
+
+    /* COMANDOS EMMC > USB 1 Y USB > EMMC CON CONFIRMACIÓN DE SEGURIDAD */
+    async function confirmAndRunEmmc(direction) {
+      stopAutoBurst();
+      if (!port && !simActive) {
+        logLine('[AVISO] Conecta el puerto primero.', 'c-warn');
+        return;
+      }
+
+      if (direction === 'backup') {
+        const ok = confirm(
+          '📤 RESPALDO EMMC > USB 1\n\n' +
+          '• Asegúrate de tener una memoria USB formateada en FAT32 conectada al puerto USB del TV.\n' +
+          '• Se iniciará el puerto USB del televisor y se ejecutará el volcado (emmcbin / mmc).\n\n' +
+          '¿Deseas iniciar el respaldo hacia USB 1 ahora?'
+        );
+        if (!ok) return;
+        logLine('[EMMC > USB 1] Iniciando respaldo de memoria eMMC hacia USB...', 'c-warn');
+        await sendTextCommand('usb start');
+        await new Promise(r => setTimeout(r, 800));
+        await sendTextCommand('emmcbin');
+      } else {
+        const ok = confirm(
+          '⚠️ ¡ATENCIÓN! RESTAURACIÓN USB > EMMC\n\n' +
+          '• Esta acción sobrescribirá la memoria eMMC del televisor con el archivo binario guardado en tu memoria USB.\n' +
+          '• NO desconectes el televisor ni la memoria USB durante el proceso.\n\n' +
+          '¿Estás seguro de grabar desde USB hacia la eMMC?'
+        );
+        if (!ok) return;
+        logLine('[USB > EMMC] Iniciando escritura desde USB hacia memoria eMMC...', 'c-warn');
+        await sendTextCommand('usb start');
+        await new Promise(r => setTimeout(r, 800));
+        await sendTextCommand('emmcbin 0');
+      }
+    }
+
+    function submitInput() {
+      const val = cmdInput.value.trim();
+      if (val === '') {
+        sendRawEnter();
+      } else {
+        sendTextCommand(val);
+        cmdInput.value = '';
+      }
+      cmdInput.focus();
+    }
+
+    function handleInputKey(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        submitInput();
+      }
+    }
+
+    /* ATAJO GLOBAL DE TECLADO: PRESIONAR ENTER EN CUALQUIER LUGAR ENVÍA ENTER AL TV SIN DESCONECTAR */
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        const active = document.activeElement;
+        if (active && active.tagName === 'BUTTON') {
+          e.preventDefault();
+          active.blur();
+          if (port || simActive) sendRawEnter();
+          return;
+        }
+        if (active !== cmdInput && (port || simActive)) {
+          e.preventDefault();
+          sendRawEnter();
+        }
+      }
+    });
+
+    function exportLogFile() {
+      const text = consoleOutput.innerText;
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'log-tv-metodo-oc-' + new Date().toISOString().slice(0,10) + '.txt';
+      a.click();
+      URL.revokeObjectURL(url);
+      logLine('[SISTEMA] 💾 Archivo .TXT guardado.', 'c-sys');
+    }
+
+    /* SIMULADOR */
+    function toggleSim() {
+      if (port) {
+        logLine('[AVISO] Desconecta el puerto físico antes de usar el simulador.', 'c-warn');
+        return;
+      }
+      simActive = !simActive;
+      document.getElementById('simText').textContent = simActive ? 'Salir de Simulador' : 'Probar sin TV (Simulador)';
+      if (simActive) {
+        updateConnectionUI(true, 115200);
+        logLine('[SIMULADOR] 🧪 Activo. Simula consola U-Boot MStar para probar Mirror y eMMC.', 'c-sys');
+        logLine('<< MStar >>#', 'c-sys');
+      } else {
+        stopAutoBurst();
+        updateConnectionUI(false);
+        logLine('[SIMULADOR] Finalizado.', 'c-warn');
+      }
+    }
+
+    function runSimCommand(cmd) {
+      const c = cmd.toLowerCase();
+      setTimeout(() => {
+        if (!simActive) return;
+        if (c === 'printenv') {
+          logLine('baudrate=115200');
+          logLine('panel_type=1920x1080_60Hz');
+          logLine('mirror_mode=0');
+          logLine('<< MStar >>#', 'c-sys');
+        } else if (c === 'help') {
+          logLine('Comandos: printenv, setenv, saveenv, reset, usb start, emmcbin');
+          logLine('<< MStar >>#', 'c-sys');
+        } else if (c.startsWith('setenv mirror_mode')) {
+          logLine('Variable actualizada: ' + cmd);
+          logLine('<< MStar >>#', 'c-sys');
+        } else if (c === 'saveenv') {
+          logLine('Saving Environment to NAND/EMMC... OK');
+          logLine('<< MStar >>#', 'c-sys');
+        } else if (c === 'usb start') {
+          logLine('(Re)start USB... USB0: scanning bus 0 for devices... 1 Storage Device(s) found');
+          logLine('<< MStar >>#', 'c-sys');
+        } else if (c === 'emmcbin') {
+          logLine('Reading eMMC blocks and writing backup file to USB 1... [Simulación completada]');
+          logLine('<< MStar >>#', 'c-sys');
+        } else if (c === 'emmcbin 0') {
+          logLine('Reading binary from USB and writing to eMMC... [Simulación completada]');
+          logLine('<< MStar >>#', 'c-sys');
+        } else if (c === 'reset') {
+          logLine('Reiniciando MainBoard...', 'c-warn');
+          logLine('<< MStar >>#', 'c-sys');
+        } else {
+          logLine('OK: ' + cmd);
+          logLine('<< MStar >>#', 'c-sys');
+        }
+      }, 220);
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
