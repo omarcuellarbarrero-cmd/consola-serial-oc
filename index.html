@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0B1F33" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Consola Serial TV LCD - Método OC (PC v5 - Paso 3 Desplegable)</title>
+  <style>
+    :root {
+      --bg-app: #0B1F33;
+      --bg-card: #122942;
+      --bg-terminal: #06101B;
+      --text-main: #F8FAFC;
+      --text-muted: #D6D9DC;
+      --border-color: #26486B;
+      --accent-blue: #123A63;
+      --accent-cyan: #0EA5E9;
+      --accent-green: #16A34A;
+      --accent-orange: #C75A1A;
+      --accent-amber: #F28C28;
+      --accent-red: #DC2626;
+      --base-font: 18px;
+      --term-font: 17px;
+    }
+
+    body.day-mode {
+      --bg-app: #F1F5F9;
+      --bg-card: #FFFFFF;
+      --bg-terminal: #0B1F33;
+      --text-main: #0B1F33;
+      --text-muted: #2B2F33;
+      --border-color: #CBD5E1;
+    }
+
+    body.font-large {
+      --base-font: 22px;
+      --term-font: 20px;
+    }
+
+    body.font-xlarge {
+      --base-font: 26px;
+      --term-font: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      font-size: var(--base-font);
+      line-height: 1.45;
+      padding: 16px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    /* TOP BAR */
+    .topbar {
+      background: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .oc-logo {
+      background: var(--accent-orange);
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 1.5em;
+      padding: 10px 16px;
+      border-radius: 12px;
+      letter-spacing: 1px;
+    }
+
+    .brand-text h1 {
+      font-size: 1.3em;
+      font-weight: 800;
+    }
+
+    .brand-text p {
+      font-size: 0.85em;
+      color: var(--accent-amber);
+      font-weight: 700;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.95em;
+      background: #1E293B;
+      color: #94A3B8;
+      border: 2px solid #475569;
+    }
+
+    .status-badge.connected {
+      background: #052E16;
+      color: #4ADE80;
+      border-color: #22C55E;
+    }
+
+    .dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .top-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-top {
+      min-height: 52px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 2px solid var(--border-color);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      font-size: 0.88em;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-top:hover {
+      border-color: var(--accent-amber);
+    }
+
+    /* MAIN GRID */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 460px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .step-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .step-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 1.25em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+
+    .b-1 { background: #0284C7; }
+    .b-2 { background: var(--accent-orange); }
+    .b-3 { background: var(--accent-green); }
+
+    .step-head h2 {
+      font-size: 1.1em;
+      font-weight: 800;
+    }
+
+    .step-head small {
+      display: block;
+      font-size: 0.8em;
+      color: var(--text-muted);
+    }
+
+    /* COLLAPSIBLE STEP 3 HEADER BUTTON */
+    .step3-toggle-btn {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 0;
+    }
+
+    .step3-toggle-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .step3-toggle-left h2 {
+      font-size: 1.1em;
+      font-weight: 800;
+    }
+
+    .step3-toggle-left small {
+      display: block;
+      font-size: 0.8em;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .toggle-pill {
+      background: #14532D;
+      border: 2px solid #22C55E;
+      color: #86EFAC;
+      font-size: 0.78em;
+      font-weight: 800;
+      padding: 8px 12px;
+      border-radius: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .step3-body {
+      display: none;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 2px dashed var(--border-color);
+    }
+
+    .step3-body.open {
+      display: block;
+    }
+
+    label.lbl {
+      display: block;
+      font-weight: 700;
+      font-size: 0.88em;
+      margin-bottom: 6px;
+      color: var(--text-muted);
+    }
+
+    select.big-select {
+      width: 100%;
+      min-height: 56px;
+      padding: 10px 14px;
+      font-size: 0.92em;
+      font-weight: 700;
+      border-radius: 12px;
+      border: 2px solid var(--border-color);
+      background: #081626;
+      color: #F8FAFC;
+      margin-bottom: 12px;
+    }
+
+    .btn-action {
+      width: 100%;
+      min-height: 62px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 14px;
+      font-size: 0.98em;
+      font-weight: 800;
+      color: #FFFFFF;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      text-align: center;
+      margin-bottom: 10px;
+      transition: transform 0.08s ease;
+    }
+
+    .btn-action:last-child {
+      margin-bottom: 0;
+    }
+
+    .btn-action:active {
+      transform: scale(0.98);
+    }
+
+    .btn-green { background: var(--accent-green); }
+    .btn-red { background: var(--accent-red); }
+    .btn-orange { background: var(--accent-orange); }
+    .btn-blue { background: #0284C7; }
+    .btn-slate {
+      background: #2B3B4E;
+      border: 2px solid #4A6382;
+    }
+
+    .btn-burst-on {
+      background: #DC2626 !important;
+      outline: 3px solid #FACC15;
+    }
+
+    .tip-box {
+      background: rgba(242, 140, 40, 0.14);
+      border: 2px solid var(--accent-amber);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.84em;
+      font-weight: 700;
+      color: #FDE68A;
+      margin-bottom: 12px;
+    }
+
+    body.day-mode .tip-box {
+      background: #FFF7ED;
+      color: #9A3412;
+    }
+
+    /* TERMINAL PANEL */
+    .terminal-panel {
+      background: var(--bg-card);
+      border: 2px solid var(--border-color);
+      border-radius: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .term-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .term-title {
+      font-weight: 800;
+      font-size: 1.05em;
+    }
+
+    .term-controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-small {
+      min-height: 46px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 2px solid var(--border-color);
+      background: #1E334D;
+      color: #F8FAFC;
+      font-size: 0.82em;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .terminal-box {
+      background: var(--bg-terminal);
+      color: #38BDF8;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: var(--term-font);
+      line-height: 1.5;
+      height: 540px;
+      overflow-y: auto;
+      padding: 16px;
+      border-radius: 12px;
+      border: 2px solid #26486B;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin-bottom: 14px;
+    }
+
+    .c-sys { color: #4ADE80; font-weight: bold; }
+    .c-warn { color: #FACC15; font-weight: bold; }
+    .c-err { color: #F87171; font-weight: bold; }
+    .c-tx { color: #C084FC; font-weight: bold; }
+
+    /* SEND BAR */
+    .send-bar {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .cmd-input {
+      flex: 1;
+      min-height: 60px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      border: 2px solid var(--border-color);
+      background: #081626;
+      color: #F8FAFC;
+      font-size: 0.95em;
+      font-family: 'Consolas', monospace;
+    }
+
+    .cmd-input:focus {
+      outline: 3px solid var(--accent-cyan);
+      border-color: var(--accent-cyan);
+    }
+
+    .btn-send {
+      min-width: 170px;
+      min-height: 60px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 12px;
+      background: #0284C7;
+      color: #FFFFFF;
+      font-size: 0.95em;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    /* QUICK COMMANDS */
+    .cmd-section-title {
+      font-size: 0.8em;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--accent-amber);
+      margin: 12px 0 8px 0;
+    }
+
+    .cmd-section-title:first-of-type {
+      margin-top: 0;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-quick {
+      min-height: 64px;
+      padding: 10px 8px;
+      border-radius: 12px;
+      border: 2px solid #0284C7;
+      background: #0C3659;
+      color: #F0F9FF;
+      font-size: 0.85em;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.25;
+    }
+
+    .btn-quick:hover {
+      filter: brightness(1.12);
+    }
+
+    .btn-quick small {
+      font-size: 0.76em;
+      font-weight: 500;
+      color: #BAE6FD;
+      margin-top: 2px;
+    }
+
+    .btn-quick.mirror {
+      border-color: #D97706;
+      background: #451A03;
+      color: #FEF3C7;
+    }
+
+    .btn-quick.mirror small {
+      color: #FDE68A;
+    }
+
+    .btn-quick.emmc {
+      border-color: #9333EA;
+      background: #3B0764;
+      color: #F3E8FF;
+    }
+
+    .btn-quick.emmc small {
+      color: #E9D5FF;
+    }
+
+    .btn-quick.save {
+      border-color: #16A34A;
+      background: #14532D;
+    }
+
+    /* MODAL */
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      z-index: 1000;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .modal-card {
+      background: #122942;
+      color: #F8FAFC;
+      border: 2px solid #38BDF8;
+      border-radius: 16px;
+      max-width: 660px;
+      margin: 30px auto;
+      padding: 22px;
+    }
+
+    .modal-card h3 {
+      color: #38BDF8;
+      margin-bottom: 12px;
+      font-size: 1.2em;
+    }
+
+    .wire-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0;
+    }
+
+    .wire-tbl th, .wire-tbl td {
+      border: 2px solid #3B6088;
+      padding: 10px;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .wire-tbl th {
+      background: #081626;
+      color: #38BDF8;
+    }
+
+    .warn-voltage {
+      background: #7F1D1D;
+      border: 2px solid #EF4444;
+      color: #FECACA;
+      padding: 12px;
+      border-radius: 12px;
+      font-weight: 800;
+      text-align: center;
+      margin: 14px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="oc-logo">OC</div>
+      <div class="brand-text">
+        <h1>Consola Serial TV LCD</h1>
+        <p>Método OC • Menos adivinar, más diagnosticar</p>
+      </div>
+    </div>
+
+    <div id="statusBadge" class="status-badge">
+      <span class="dot"></span>
+      <span id="statusLabel">DESCONECTADO</span>
+    </div>
+
+    <div class="top-tools">
+      <button type="button" class="btn-top" onclick="cycleFont()">
+        🔤 Letra: <span id="fontText">Normal (18px)</span>
+      </button>
+      <button type="button" class="btn-top" onclick="toggleDayNight()">
+        ☀️ <span id="themeText">Modo Día</span>
+      </button>
+      <button type="button" class="btn-top" onclick="toggleSim()">
+        🧪 <span id="simText">Probar sin TV (Simulador)</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="main-grid">
+    <!-- COLUMNA IZQUIERDA: 3 PASOS -->
+    <div class="left-col">
+
+      <!-- PASO 1 -->
+      <section class="card">
+        <div class="step-head">
+          <div class="step-badge b-1">1</div>
+          <div>
+            <h2>CONECTAR CH341A</h2>
+            <small>Jumper del adaptador en pines 2-3 (UART)</small>
+          </div>
+        </div>
+
+        <label class="lbl" for="baudRate">Velocidad (Baudios):</label>
+        <select id="baudRate" class="big-select">
+          <option value="115200" selected>115200 (Normal - Casi todos los TV)</option>
+          <option value="57600">57600 (Placas intermedias)</option>
+          <option value="9600">9600 (Placas antiguas)</option>
+        </select>
+
+        <button type="button" id="btnConnect" class="btn-action btn-green" onclick="handleConnectClick()">
+          🔌 CONECTAR PUERTO USB
+        </button>
+
+        <button type="button" class="btn-action btn-slate" onclick="document.getElementById('guideModal').style.display='block'">
+          ❓ ¿Cómo conectar los cables? (Guía Fácil)
+        </button>
+      </section>
+
+      <!-- PASO 2: MODO DEBUG -->
+      <section class="card">
+        <div class="step-head">
+          <div class="step-badge b-2">2</div>
+          <div>
+            <h2>ENTRAR A MODO DEBUG</h2>
+            <small>Elige el método según tu MainBoard</small>
+          </div>
+        </div>
+
+        <div class="tip-box">
+          ✅ <b>Placas con Power + 4x ENTER:</b><br>
+          Energiza la Main, pulsa <b>POWER</b> en el TV y oprime el botón azul de abajo (o presiona <b>ENTER</b> en tu teclado). ¡La consola NO se detendrá!
+        </div>
+
+        <button type="button" id="btnPulseEnter" class="btn-action btn-blue" onclick="sendDebugEnterBurst()">
+          ⌨️ ENVIAR 5x ENTER (Modo Debug Power)
+        </button>
+
+        <button type="button" id="btnBurstEnter" class="btn-action btn-orange" onclick="toggleAutoBurst('ENTER')">
+          ⚡ RÁFAGA CONTINUA "ENTER" (Antes de enchufar)
+        </button>
+
+        <button type="button" id="btnBurstEsc" class="btn-action btn-slate" onclick="toggleAutoBurst('ESC')">
+          🛑 Ráfaga continua "ESC" (Placas Realtek)
+        </button>
+      </section>
+
+      <!-- PASO 3: COMANDOS RÁPIDOS (OCULTO POR DEFECTO, DESPLEGABLE) -->
+      <section class="card">
+        <button type="button" id="btnToggleStep3" class="step3-toggle-btn" aria-expanded="false" onclick="toggleStep3()">
+          <div class="step3-toggle-left">
+            <div class="step-badge b-3">3</div>
+            <div>
+              <h2>COMANDOS RÁPIDOS</h2>
+              <small>Diagnóstico, Mirror y eMMC ↔ USB</small>
+            </div>
+          </div>
+          <span id="step3Pill" class="toggle-pill">▼ Mostrar</span>
+        </button>
+
+        <div id="step3Body" class="step3-body">
+          <div class="cmd-section-title">📋 Diagnóstico General</div>
+          <div class="quick-grid">
+            <button type="button" class="btn-quick" onclick="sendTextCommand('printenv')">
+              🔍 VER DATOS TV
+              <small>(printenv)</small>
+            </button>
+            <button type="button" class="btn-quick" onclick="sendTextCommand('help')">
+              📋 LISTA COMANDOS
+              <small>(help)</small>
+            </button>
+            <button type="button" class="btn-quick" onclick="sendTextCommand('reset')">
+              🔄 REINICIAR TV
+              <small>(reset)</small>
+            </button>
+            <button type="button" class="btn-quick save" onclick="exportLogFile()">
+              💾 GUARDAR REPORTE
+              <small>(Descargar .TXT)</small>
+            </button>
+          </div>
+
+          <div class="cmd-section-title">🙃 Imagen Invertida (Mirror MStar)</div>
+          <div class="quick-grid">
+            <button type="button" class="btn-quick mirror" onclick="sendMirrorCommand('1')">
+              🔄 MIRROR ON
+              <small>(setenv mirror_mode 1 + saveenv)</small>
+            </button>
+            <button type="button" class="btn-quick mirror" onclick="sendMirrorCommand('0')">
+              ⬆️ MIRROR OFF
+              <small>(setenv mirror_mode 0 + saveenv)</small>
+            </button>
+          </div>
+
+          <div class="cmd-section-title">💾 Memoria eMMC ↔ Pendrive USB</div>
+          <div class="quick-grid">
+            <button type="button" class="btn-quick emmc" onclick="confirmAndRunEmmc('backup')">
+              📤 EMMC &gt; USB 1
+              <small>(Copia eMMC a USB)</small>
+            </button>
+            <button type="button" class="btn-quick emmc" onclick="confirmAndRunEmmc('restore')">
+              📥 USB &gt; EMMC
+              <small>(Graba USB en eMMC)</small>
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- COLUMNA DERECHA: CONSOLA -->
+    <section class="terminal-panel">
+      <div class="term-header">
+        <span class="term-title">📺 MONITOR SERIAL EN VIVO (Atajo: tecla ENTER envía salto de línea)</span>
+        <div class="term-controls">
+          <button type="button" class="btn-small" onclick="sendRawEnter()">↵ Enviar 1 ENTER</button>
+          <button type="button" class="btn-small" onclick="clearConsole()">🧹 Limpiar Pantalla</button>
+        </div>
+      </div>
+
+      <div id="consoleOutput" class="terminal-box">
+        <div class="c-sys">// Consola lista. Conecta el CH341A en el Paso 1.</div>
+        <div class="c-sys">// Haz clic en "3. COMANDOS RÁPIDOS ▼ Mostrar" cuando necesites Mirror, eMMC o Reportes.</div>
+      </div>
+
+      <div class="send-bar">
+        <input
+          type="text"
+          id="cmdInput"
+          class="cmd-input"
+          placeholder="Escribe un comando o deja vacío y pulsa ENTER..."
+          onkeydown="handleInputKey(event)"
+        />
+        <button type="button" id="btnSend" class="btn-send" onclick="submitInput()">
+          ENVIAR ➔
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL GUÍA DE CONEXIÓN -->
+  <div id="guideModal" class="modal-bg" onclick="if(event.target===this) this.style.display='none'">
+    <div class="modal-card">
+      <h3>🔌 Guía Rápida de Conexión CH341A ↔ TV LCD</h3>
+      <p><b>1. Jumper del CH341A:</b> Une los <b>pines 2 y 3</b> (modo UART / Serial TTL).</p>
+      <table class="wire-tbl">
+        <thead>
+          <tr>
+            <th>Pin en CH341A</th>
+            <th>➡️</th>
+            <th>Pin en MainBoard TV</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>TXD</td><td>➡️</td><td>RX</td></tr>
+          <tr><td>RXD</td><td>➡️</td><td>TX</td></tr>
+          <tr><td>GND</td><td>➡️</td><td>GND (Chasis)</td></tr>
+        </tbody>
+      </table>
+      <div class="warn-voltage">
+        🚫 ¡NO CONECTES 3.3V NI 5V AL TELEVISOR! Solo TX, RX y GND.
+      </div>
+      <button type="button" class="btn-action btn-green" onclick="document.getElementById('guideModal').style.display='none'">
+        ✅ ENTENDIDO, CERRAR
+      </button>
+    </div>
+  </div>
+
+  <script>
+    let port = null;
+    let reader = null;
+    let writer = null;
+    let keepReading = false;
+    let burstTimer = null;
+    let activeBurstType = null;
+    let simActive = false;
+    let fontIdx = 0;
+
+    const consoleOutput = document.getElementById('consoleOutput');
+    const statusBadge = document.getElementById('statusBadge');
+    const statusLabel = document.getElementById('statusLabel');
+    const btnConnect = document.getElementById('btnConnect');
+    const cmdInput = document.getElementById('cmdInput');
+
+    function logLine(text, cssClass = '') {
+      const div = document.createElement('div');
+      if (cssClass) div.className = cssClass;
+      div.textContent = text;
+      consoleOutput.appendChild(div);
+      consoleOutput.scrollTop = consoleOutput.scrollHeight;
+    }
+
+    function clearConsole() {
+      consoleOutput.innerHTML = '<div class="c-sys">// Pantalla limpia.</div>';
+    }
+
+    function toggleStep3() {
+      const btn = document.getElementById('btnToggleStep3');
+      const body = document.getElementById('step3Body');
+      const pill = document.getElementById('step3Pill');
+      btn.blur();
+      const isOpen = body.classList.toggle('open');
+      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      pill.textContent = isOpen ? '▲ Ocultar' : '▼ Mostrar';
+    }
+
+    function cycleFont() {
+      fontIdx = (fontIdx + 1) % 3;
+      document.body.classList.remove('font-large', 'font-xlarge');
+      const ft = document.getElementById('fontText');
+      if (fontIdx === 0) ft.textContent = 'Normal (18px)';
+      else if (fontIdx === 1) {
+        document.body.classList.add('font-large');
+        ft.textContent = 'Grande (22px)';
+      } else {
+        document.body.classList.add('font-xlarge');
+        ft.textContent = 'Muy Grande (26px)';
+      }
+    }
+
+    function toggleDayNight() {
+      const day = document.body.classList.toggle('day-mode');
+      document.getElementById('themeText').textContent = day ? 'Modo Noche' : 'Modo Día';
+    }
+
+    function updateConnectionUI(isConnected, baud) {
+      if (isConnected) {
+        statusBadge.classList.add('connected');
+        statusLabel.textContent = simActive ? 'SIMULADOR ACTIVO' : 'CONECTADO (' + baud + ' Baud)';
+        btnConnect.classList.remove('btn-green');
+        btnConnect.classList.add('btn-red');
+        btnConnect.innerHTML = '❌ DESCONECTAR PUERTO USB';
+      } else {
+        statusBadge.classList.remove('connected');
+        statusLabel.textContent = 'DESCONECTADO';
+        btnConnect.classList.remove('btn-red');
+        btnConnect.classList.add('btn-green');
+        btnConnect.innerHTML = '🔌 CONECTAR PUERTO USB';
+      }
+    }
+
+    /* CONEXIÓN WEB SERIAL */
+    async function handleConnectClick() {
+      btnConnect.blur();
+
+      if (simActive) {
+        toggleSim();
+        return;
+      }
+      if (port) {
+        await closePort();
+        return;
+      }
+      if (!('serial' in navigator)) {
+        logLine('[ERROR] Tu navegador no soporta Web Serial. Usa Google Chrome o Microsoft Edge.', 'c-err');
+        return;
+      }
+
+      try {
+        const baud = parseInt(document.getElementById('baudRate').value, 10);
+        port = await navigator.serial.requestPort();
+        await port.open({ baudRate: baud });
+        writer = port.writable.getWriter();
+        keepReading = true;
+        updateConnectionUI(true, baud);
+        logLine('[SISTEMA] ✅ CONECTADO EXITOSAMENTE AL PUERTO USB A ' + baud + ' BAUDIOS.', 'c-sys');
+        logLine('[SISTEMA] 💡 Ya puedes presionar ENTER en tu teclado en cualquier momento para enviar ENTER al TV.', 'c-sys');
+        cmdInput.focus();
+        startReadLoop();
+      } catch (err) {
+        port = null;
+        logLine('[AVISO] Conexión cancelada o error: ' + err.message, 'c-warn');
+      }
+    }
+
+    async function startReadLoop() {
+      const decoder = new TextDecoder();
+      let buffer = '';
+      while (port && port.readable && keepReading) {
+        reader = port.readable.getReader();
+        try {
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (value) {
+              buffer += decoder.decode(value, { stream: true });
+              const lines = buffer.split(/\r?\n/);
+              buffer = lines.pop();
+              lines.forEach(l => {
+                if (l.trim().length > 0) logLine(l);
+              });
+            }
+          }
+        } catch (err) {
+          if (keepReading) {
+            logLine('[ERROR DE LECTURA] ' + err.message, 'c-err');
+          }
+        } finally {
+          reader.releaseLock();
+        }
+      }
+    }
+
+    async function closePort() {
+      stopAutoBurst();
+      keepReading = false;
+      try {
+        if (reader) await reader.cancel();
+        if (writer) {
+          writer.releaseLock();
+          writer = null;
+        }
+        if (port) {
+          await port.close();
+          port = null;
+        }
+      } catch (e) {}
+      updateConnectionUI(false);
+      logLine('[SISTEMA] Puerto USB desconectado.', 'c-warn');
+    }
+
+    async function writeSerial(dataStr) {
+      if (simActive) return;
+      if (!writer) return;
+      const enc = new TextEncoder();
+      await writer.write(enc.encode(dataStr));
+    }
+
+    /* ENVIAR 5x ENTER ESCALONADOS */
+    async function sendDebugEnterBurst() {
+      document.getElementById('btnPulseEnter').blur();
+      stopAutoBurst();
+
+      if (!port && !simActive) {
+        logLine('[AVISO] Primero conecta el CH341A en el Paso 1.', 'c-warn');
+        return;
+      }
+
+      logLine('[DEBUG] ⌨️ Enviando ráfaga rápida de 5x ENTER al TV...', 'c-tx');
+      for (let i = 1; i <= 5; i++) {
+        if (simActive) {
+          logLine('> [ENTER #' + i + ']', 'c-tx');
+        } else {
+          await writeSerial('\r');
+        }
+        await new Promise(r => setTimeout(r, 80));
+      }
+
+      if (simActive) {
+        logLine('<< MStar >># [¡MODO DEBUG ACTIVADO CON ÉXITO!]', 'c-sys');
+      } else {
+        logLine('[DEBUG] ✅ 5x ENTER enviados. Si aún no entra, oprime de nuevo o pulsa ENTER en tu teclado.', 'c-sys');
+      }
+      cmdInput.focus();
+    }
+
+    async function sendRawEnter() {
+      if (!port && !simActive) {
+        logLine('[AVISO] Conecta el puerto primero.', 'c-warn');
+        return;
+      }
+      logLine('> [ENTER]', 'c-tx');
+      if (simActive) {
+        logLine('<< MStar >>#', 'c-sys');
+      } else {
+        await writeSerial('\r');
+      }
+    }
+
+    /* RÁFAGA CONTINUA */
+    function toggleAutoBurst(type) {
+      const btnId = type === 'ENTER' ? 'btnBurstEnter' : 'btnBurstEsc';
+      const charCode = type === 'ENTER' ? '\r' : '\x1b';
+      document.getElementById(btnId).blur();
+
+      if (activeBurstType === type) {
+        stopAutoBurst();
+        return;
+      }
+      stopAutoBurst();
+
+      if (!port && !simActive) {
+        logLine('[AVISO] Primero conecta el CH341A en el Paso 1.', 'c-warn');
+        return;
+      }
+
+      activeBurstType = type;
+      const btn = document.getElementById(btnId);
+      btn.classList.add('btn-burst-on');
+      btn.innerHTML = '⏹️ DETENER RÁFAGA (' + type + ') - ¡ENERGIZA EL TV!';
+      logLine('[RÁFAGA] Enviando "' + type + '" continuo... Energiza el televisor ahora.', 'c-warn');
+
+      burstTimer = setInterval(() => {
+        writeSerial(charCode);
+      }, 45);
+    }
+
+    function stopAutoBurst() {
+      if (burstTimer) {
+        clearInterval(burstTimer);
+        burstTimer = null;
+      }
+      if (activeBurstType) {
+        const btnId = activeBurstType === 'ENTER' ? 'btnBurstEnter' : 'btnBurstEsc';
+        const btn = document.getElementById(btnId);
+        btn.classList.remove('btn-burst-on');
+        if (activeBurstType === 'ENTER') {
+          btn.innerHTML = '⚡ RÁFAGA CONTINUA "ENTER" (Antes de enchufar)';
+        } else {
+          btn.innerHTML = '🛑 Ráfaga continua "ESC" (Placas Realtek)';
+        }
+        activeBurstType = null;
+        logLine('[RÁFAGA] Detenida.', 'c-sys');
+      }
+    }
+
+    /* COMANDOS Y ENTRADA MANUAL */
+    async function sendTextCommand(cmd) {
+      stopAutoBurst();
+      if (!port && !simActive) {
+        logLine('[AVISO] Conecta el puerto primero.', 'c-warn');
+        return;
+      }
+      logLine('> ' + cmd, 'c-tx');
+      if (simActive) {
+        runSimCommand(cmd);
+      } else {
+        await writeSerial(cmd + '\r\n');
+      }
+    }
+
+    /* COMANDOS MIRROR ON / OFF */
+    async function sendMirrorCommand(modeVal) {
+      stopAutoBurst();
+      if (!port && !simActive) {
+        logLine('[AVISO] Conecta el puerto primero.', 'c-warn');
+        return
